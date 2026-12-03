@@ -1,0 +1,40 @@
+[package]
+name = "nexus-mc"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "NEXUS MC - a small, functional Minecraft Java Edition launcher for Windows"
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["clock"] }
+dirs = "6.0"
+futures-util = "0.3"
+hex = "0.4"
+log = "0.4"
+md-5 = "0.10"
+regex = "1.11"
+reqwest = { version = "0.12.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha1 = "0.10"
+sha2 = "0.10"
+sysinfo = "0.33.1"
+tao = "0.37.3"
+unicode-normalization = "0.1"
+tokio = { version = "1.43", features = ["rt-multi-thread", "macros", "fs", "sync", "time", "process", "io-util"] }
+wry = { version = "0.57.4", default-features = false, features = ["os-webview"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3.15"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
