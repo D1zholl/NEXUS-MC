@@ -1,12 +1,16 @@
 # NEXUS MC
 
-Компактный лаунчер Minecraft Java Edition для Windows 10/11 x64, написанный на Rust.
-Поддерживает Vanilla, Fabric, Forge, NeoForge и Quilt, автоматически подбирает
-Java и загружает официальные библиотеки, ресурсы и клиент. Интерфейс — тёмный
-WebView2-экран (HTML/CSS/JavaScript) поверх Rust-backend.
+Компактный лаунчер Minecraft Java Edition и локальный хостинг серверов для
+Windows 10/11 x64, написанный на Rust. Поддерживает Vanilla, Fabric, Forge,
+NeoForge и Quilt, автоматически подбирает Java, загружает официальные
+библиотеки, ресурсы и клиент, работает с каталогом Modrinth и опубликованными
+сборками NEXUS Workspace. Интерфейс — WebView2-экран (HTML/CSS/JavaScript)
+поверх Rust-backend с оформлением Classic и Neon.
 
 > **Оффлайн-профиль.** Лаунчер реализует только локальный никнейм. Авторизация
 > Microsoft/Mojang, вход в Realms и серверы с `online-mode=true` не поддерживаются.
+> Локальный сервер создаётся с `online-mode=true`; чтобы подключиться к нему
+> оффлайн-профилем, переключите `online-mode=false` в `server.properties`.
 > Это не обход авторизации и не полноценная учётная запись Minecraft.
 
 ## Возможности
@@ -57,10 +61,19 @@ WebView2-экран (HTML/CSS/JavaScript) поверх Rust-backend.
   Контент пишется только в папку выбранного инстанса (`mods/`,
   `resourcepacks/`, `shaderpacks/`), модпаки `.mrpack` распаковываются с
   проверкой индекса и overrides.
+- Отдельная страница каждого инстанса: обзор установки, управляемые моды,
+  ресурспаки и шейдеры, список локальных файлов, распознанных по SHA-1,
+  редактор конфигураций из `config/` и корня игры, просмотр логов и настройки.
+- Удаление отдельных компонентов, переход к папке игры и запуск каталога
+  Modrinth сразу для выбранного инстанса.
 - Подробные логи лаунчера и отдельный лог процесса Minecraft.
 - Оформление Classic с пользовательским фото или зацикленным видео на фоне,
   регулировкой затемнения/размытия и выбором цветовой палитры (пресеты или
   свой акцентный цвет).
+- Оформление Neon со стеклянными панелями, цианово-магентовой палитрой и
+  интерактивным 3D-фоном из кубов на Three.js. Сцена работает оффлайн, может
+  ставиться на паузу при неактивном окне и отключается при reduced motion или
+  недоступном WebGL.
 
 ### NEXUS Workspace
 
@@ -91,7 +104,7 @@ WebView2-экран (HTML/CSS/JavaScript) поверх Rust-backend.
 ### Локальные серверы
 
 - Отдельный раздел «Серверы»: независимые папки, миры, `mods`, `plugins`,
-  `config`, `libraries`, логи и JVM-настройки для каждого инстанса.
+  `config`, `libraries`, логи и JVM-настройки для каждого сервера.
 - Ядра Vanilla, Paper, Purpur, Fabric, Forge и NeoForge. Версии и сборки
   берутся из официальных API/репозиториев (Mojang, Paper Fill v3, Purpur v2,
   Fabric Meta/Installer, Forge/NeoForge Maven и официальные установщики).
@@ -117,7 +130,11 @@ WebView2-экран (HTML/CSS/JavaScript) поверх Rust-backend.
   Установка с проверкой хешей, обязательными зависимостями и обновлениями.
 - EULA не изменяется автоматически: `eula=true` записывается только после
   явного подтверждения в интерфейсе.
-- Перед переустановкой/обновлением ядра мир архивируется в `backups/`.
+- Мир архивируется в `backups/` перед переустановкой/обновлением ядра, а также
+  вручную по кнопке «Резервная копия мира» (основной мир, Nether и End).
+- `server.properties` создаётся с `online-mode=true`. Для игры оффлайн-профилем
+  переключите `online-mode=false` в файловом менеджере или вручную: лаунчер
+  намеренно не меняет этот параметр без действия пользователя.
 
 Диагностический CLI (тот же backend, без окна):
 
@@ -127,7 +144,10 @@ cargo run --bin server_tool -- install --name Test --core fabric --mc 1.21.4
 cargo run --bin server_tool -- run --name Test --accept-eula true
 ```
 
-## Скриншот
+Дополнительно доступны команды `list`, `mr`, `mrupdates` и `mrinstall` для
+проверки каталога Modrinth и управления серверным контентом.
+
+## Скриншоты
 
 ![Интерфейс NEXUS MC](docs/screenshot.png)
 
@@ -143,7 +163,8 @@ rustup default stable-x86_64-pc-windows-msvc
 cargo build --release
 ```
 
-Готовый лаунчер: `target\release\nexus-mc.exe`.
+Готовые файлы: `target\release\nexus-mc.exe` и диагностический
+`target\release\server_tool.exe`.
 
 Установщик для Windows (Inno Setup 6):
 
@@ -153,10 +174,11 @@ powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
 Готовый установщик: `dist\NEXUS-MC-Setup-0.1.0.exe`. Скрипт собирает
-release-бинарники (если не указан `-SkipBuild`) и упаковывает их вместе с
-README и лицензией. Установка выполняется для текущего пользователя, без прав
-администратора, в `%LOCALAPPDATA%\Programs\NEXUS MC`. При удалении данные
-лаунчера и созданные инстансы не затрагиваются.
+release-бинарники (если не указан `-SkipBuild`) и упаковывает лаунчер,
+`server_tool.exe`, иконку, README и лицензию. Установка выполняется для
+текущего пользователя, без прав администратора, в
+`%LOCALAPPDATA%\Programs\NEXUS MC`. При удалении данные лаунчера, созданные
+инстансы, серверы и Java Runtime не затрагиваются.
 
 Логотип и иконки генерируются из `assets\nexus-logo.png`:
 
@@ -182,12 +204,24 @@ cargo run
    зацикленное видео на фон, настроить затемнение и размытие, а также выбрать
    цветовую палитру интерфейса (включая свой акцентный цвет).
 2. Слева укажите название, выберите версию Minecraft и загрузчик, нажмите
-   **Создать инстанс**. Для Forge/NeoForge выберите нужную сборку загрузчика:
-   список загружается из официального репозитория, по умолчанию выбирается
-   Recommended/Latest (Forge) или последняя стабильная (NeoForge).
+   **Создать инстанс**. Для Fabric, Forge, NeoForge и Quilt можно выбрать
+   конкретную сборку загрузчика; по умолчанию используется последняя стабильная,
+   а для Forge — Recommended/Latest из официального репозитория.
 3. Нажмите **Установить**. Лаунчер скачает Java, клиент, библиотеки и ресурсы.
 4. Нажмите **Запустить**.
-5. Позже можно открыть настройки инстанса: объём ОЗУ и дополнительные JVM-аргументы.
+5. Откройте карточку инстанса, чтобы посмотреть установку, моды, ресурспаки,
+   шейдеры, конфигурации и логи. Там же меняются ОЗУ и дополнительные
+   JVM-аргументы.
+6. Вкладка **Modrinth** ставит моды, модпаки, ресурспаки и шейдеры в выбранный
+   инстанс; вкладка **NEXUS Workspace** подключается к каталогу опубликованных
+   сборок по логину/паролю или готовому токену.
+7. Вкладка **Серверы** создаёт локальный сервер, устанавливает ядро и Java,
+   запускает его и открывает мониторинг, консоль, файлы, Modrinth и резервные
+   копии мира.
+8. Перед первым запуском сервера примите EULA в интерфейсе. Для подключения
+   оффлайн-профилем переключите `online-mode=false` в `server.properties`.
+9. В **Настройках** можно включить закрытие лаунчера после запуска игры, выбрать
+   тему и посмотреть установленные Mojang/Adoptium Java Runtime.
 
 При повторной установке существующие корректные файлы не скачиваются заново;
 повреждённые файлы заменяются. Кнопка **Проверить / восстановить** выполняет
@@ -199,12 +233,14 @@ cargo run
 
 ```text
 %APPDATA%\NexusMC\
-  config.json           # никнейм, стиль интерфейса, каталог инстансов
+  config.json           # никнейм, тема, каталоги инстансов и серверов
   classic-background\   # пользовательский фон Classic (media-*)
-  cache\                # кэш метаданных
+  cache\                # кэш метаданных, списков сборок и Modrinth
     loaders\            # проверенные по SHA-1/SHA-256 установщики Forge/NeoForge
+    modrinth\           # кэш каталога и метаданных Modrinth
   logs\nexusmc.log      # общий лог лаунчера
-  runtimes\             # общие Mojang Java Runtime
+  runtimes\             # общие Mojang Java Runtime и Eclipse Temurin (Adoptium)
+  webview\              # профиль WebView2
   workspace-token.bin   # токен NEXUS Workspace, зашифрован Windows DPAPI
   instances\
     My Instance\
@@ -212,7 +248,8 @@ cargo run
       workspace.json    # релиз NEXUS и перечень управляемых файлов
       workspace-txn.json # только на время обновления; журнал отката
       backups\workspace\ # резервные копии заменённых управляемых файлов
-      game\             # cwd игры: saves, options.txt, logs, resourcepacks
+      game\             # cwd игры: mods, resourcepacks, shaderpacks, saves,
+                        # options.txt, config, logs
       data\
         .installed      # маркер успешной установки
         assets\
@@ -220,20 +257,39 @@ cargo run
         libraries\
         loader\         # legacy-архивы Forge (только для очень старых версий)
         logging\
+        modrinth\       # installed.json и кэш локальных файлов
         natives\
         versions\
       logs\game-process.log
+  servers\
+    My Server\
+      server.json
+      .server-installed.json
+      server.jar
+      eula.txt
+      server.properties
+      mods\
+      plugins\
+      config\
+      libraries\
+      logs\
+      backups\world-*.zip
+      nexus-modrinth.json # установленный серверный контент
+      world\              # мир и датапаки
 ```
 
-Java Runtime — инструмент лаунчера, поэтому он общий для всех инстансов.
-Сетевой кэш метаданных и проверенные установщики загрузчиков также общие.
-Все игровые файлы конкретного инстанса лежат только в его каталоге, включая
-библиотеки и ресурсы: файлы между инстансами не пересекаются. Установщик
-Forge/NeoForge всегда запускается с целевым каталогом инстанса и не пишет в
-общий `.minecraft`. Обратная сторона — каждый инстанс занимает собственное
-место за ресурсы (обычно 400–800 МБ для современных версий).
+Java Runtime — инструмент лаунчера, поэтому он общий для всех инстансов и
+серверов. Сетевой кэш метаданных и проверенные установщики загрузчиков также
+общие. Все игровые файлы конкретного инстанса лежат только в его каталоге,
+включая библиотеки и ресурсы: файлы между инстансами не пересекаются.
+Установщик Forge/NeoForge всегда запускается с целевым каталогом инстанса и не
+пишет в общий `.minecraft`. Обратная сторона — каждый инстанс занимает
+собственное место за ресурсы (обычно 400–800 МБ для современных версий).
+Серверы полностью независимы от клиентских инстансов и друг от друга.
 
-Каталог данных можно переопределить переменной `NEXUSMC_HOME`.
+Каталог данных можно переопределить переменной `NEXUSMC_HOME`. Каталоги
+инстансов и серверов настраиваются в `config.json` (`instances_dir` и
+`servers_dir`); при их смене существующие данные не переносятся автоматически.
 
 ## Архитектура
 
@@ -244,12 +300,14 @@ Forge/NeoForge всегда запускается с целевым катал�
 | `loader_catalog`   | Forge/NeoForge: Maven-метаданные, установщики, legacy-профили и патч клиента           |
 | `java_manager`     | Выбор и установка Mojang Java Runtime, проверка запуска `java -version`                |
 | `quilt_installer`  | Quilt Meta API, проверка совместимости, профиль загрузчика                             |
+| `modrinth`         | Каталог Modrinth, фильтры, зависимости, `.mrpack`, установка и обновления               |
 | `workspace`        | NEXUS Launcher API, манифест, managed-файлы, резервные копии и откат                   |
+| `server`           | Ядра серверов, Adoptium Java, процесс, консоль, метрики, файлы и серверный Modrinth     |
 | `instance_manager` | Изолированные каталоги, CRUD, безопасные имена, переписывание путей при переименовании |
 | `downloader`       | Асинхронные загрузки, `Range`, retry, хэши, атомарная публикация файлов                |
 | `metadata`         | TTL-кэш и повторное использование метаданных                                           |
 | `launcher`         | Сборка classpath/JVM/game-аргументов, offline UUID, запуск процесса                    |
-| `ui`               | WebView2-окно, JSON IPC и HTML/CSS/JavaScript-интерфейс                                |
+| `ui`               | WebView2-окно, JSON IPC, темы Classic/Neon и HTML/CSS/JavaScript-интерфейс             |
 | `headless`         | Диагностические CLI-команды и запуск GUI                                               |
 
 Установка выполняется в фоне через Tokio runtime. Интерфейс не хранит состояние
@@ -261,17 +319,34 @@ UI. Сетевые загрузки ограничены по параллели
 ### Интерфейс и IPC
 
 Разметка, стили и клиентская логика находятся в `src/ui/index.html` и встроены в
-исполняемый файл. Доступные команды: `bootstrap`, `refresh_instances`,
-`select_instance`, `create_instance`, `rename_instance`, `delete_instance`,
-`install_instance`, `launch_instance`, `stop_instance`, `instance_details`,
-`save_instance_settings`, `save_settings`, `versions`, `loader_builds`,
-`loader_availability`, `open_path`, `clear_activity`,
-`clear_finished_operations`, а также
-`workspace_connect`, `workspace_disconnect`, `workspace_catalog`,
-`workspace_details`, `workspace_icon`, `workspace_install` и
-`workspace_update`. Долгие операции (`versions`, `loader_builds`, установка)
-выполняются асинхронно; прогресс установки приходит отдельными событиями
-состояния. Данные WebView2 хранятся в `<каталог данных>\webview`.
+исполняемый файл. Модуль Neon-фона (`neon_background.js`), его параметры
+(`neon_config.js`) и Three.js r160 с нужными addons также упакованы в бинарник,
+поэтому 3D-сцена не требует сети или внешних файлов.
+
+IPC-команды сгруппированы по разделам:
+
+- лаунчер и инстансы: `bootstrap`, `refresh_instances`, `select_instance`,
+  `create_instance`, `rename_instance`, `delete_instance`, `install_instance`,
+  `launch_instance`, `stop_instance`, `instance_details`, `instance_components`,
+  `instance_component_lookup`, `instance_component_delete`,
+  `instance_component_open`, `instance_configs`, `instance_config_read`,
+  `instance_config_write`, `instance_config_delete`, `instance_logs`,
+  `save_instance_settings`, `save_settings`, `set_ui_theme`,
+  `classic_background_set`, `classic_background_clear`, `complete_welcome`,
+  `open_path`, `open_url`, `clear_activity`, `clear_finished_operations`;
+- метаданные: `versions`, `loader_builds`, `loader_availability`;
+- Modrinth: `modrinth_tags`, `modrinth_search`, `modrinth_project`,
+  `modrinth_projects`, `modrinth_dependencies`, `modrinth_install`,
+  `modrinth_quick_install`, `modrinth_updates`, `modrinth_installed`,
+  `modrinth_uninstall`;
+- NEXUS Workspace: `workspace_connect`, `workspace_disconnect`,
+  `workspace_catalog`, `workspace_details`, `workspace_icon`,
+  `workspace_install`, `workspace_update`;
+- серверы: `server_*` — жизненный цикл, консоль, файлы, EULA, резервные копии,
+  версии ядер, установка и серверный Modrinth.
+
+Долгие операции выполняются асинхронно; прогресс установки приходит отдельными
+событиями состояния. Данные WebView2 хранятся в `<каталог данных>\webview`.
 
 Установки можно запускать параллельно для разных инстансов. Глобальный виджет
 задач в правом верхнем углу показывает активные и завершённые операции с
@@ -287,12 +362,17 @@ Rust-backend.
 - Mojang Version Manifest v2 и JSON конкретной версии.
 - Mojang Java Runtime Manifest.
 - Mojang libraries и resources.
-- Fabric Meta loader versions и profile JSON.
+- Fabric Meta loader versions, installer versions и profile JSON.
+- Quilt Meta loader versions и profile JSON.
 - Forge `maven-metadata.xml`, `promotions_slim.json` и официальные установщики
   (`version.json` + processors), а также legacy `install_profile.json`/`versionInfo`
   и архивы `-universal.zip`/`-client.zip`.
 - NeoForge `maven-metadata.xml` (включая `net.neoforged:forge` для 1.20.1),
   официальные установщики и четырёхчастную схему нумерации 2026+.
+- Paper Fill v3 (сборки и downloads) и Purpur API v2.
+- Adoptium API v3: список Eclipse Temurin JRE и официальные архивы.
+- Modrinth API v2: поиск, проекты, версии, теги, хэши и индексы `.mrpack`.
+- NEXUS Workspace Launcher API: каталог, манифесты релизов и артефакты.
 - Старый формат `minecraftArguments`, современные `arguments.game`/`arguments.jvm`,
   правила `os`/`features`, classifiers и legacy/virtual assets.
 - Fabric-профили с top-level SHA-1/SHA-256 и Maven URL без `downloads`-объектов.
@@ -305,7 +385,8 @@ RFC 4122 version/variant bits). В качестве access token использ�
 
 ## Диагностика
 
-В debug-сборке доступны CLI-команды:
+Для диагностики доступны CLI-команды (через `cargo run` или
+`target\release\nexus-mc.exe` с теми же аргументами):
 
 ```powershell
 cargo run -- --list
@@ -317,12 +398,18 @@ cargo run -- --run --instance Test --wait 60
 cargo run -- --root D:\NexusTest --install --instance Test --mc 1.21.4 --loader vanilla
 ```
 
-`--loader-version` закрепляет конкретную сборку Forge/NeoForge. `--run` запускает
+В `--install` параметр `--loader` принимает `vanilla`, `fabric`, `forge`,
+`neoforge` и `quilt`; `--loader-versions` поддерживает Forge и NeoForge.
+`--loader-version` закрепляет конкретную сборку загрузчика. `--run` запускает
 уже установленный инстанс, `--wait` ограничивает время ожидания и завершает
 процесс (удобно для автоматических проверок). `--launch` устанавливает инстанс
 (или проверяет файлы), запускает игру и ждёт её завершения. В release-сборке окно
 консоли скрыто; основной журнал пишется в `logs\nexusmc.log`, лог вывода игры —
 в `<instance>\logs\game-process.log`.
+
+Серверная диагностика вынесена в отдельный консольный бинарник `server_tool`
+(устанавливается вместе с лаунчером); примеры команд приведены в разделе
+«Локальные серверы».
 
 ## Тестирование
 
@@ -340,6 +427,17 @@ HTTP-загрузки через `Range`, конфигурация и разбо
 повторяющийся суффикс 1.7.10), сопоставление нумерации NeoForge для старых,
 новых и snapshot-схем, сортировка сборок, выбор Recommended/Latest, проверка
 безопасных имён артефактов и слияние legacy-архива Forge с клиентом.
+
+Для Modrinth покрыты: фильтры и facets, точный подбор версий по
+`game_versions`/`loaders`/`environment`, граф зависимостей, безопасные имена и
+пути `.mrpack`, установка и удаление, манифест управляемых файлов, распознавание
+локальных файлов по SHA-1 и проверка обновлений.
+
+Для локальных серверов проверяются: выбор и валидация версий ядер, безопасный
+файловый менеджер (traversal, абсолютные пути, устройства, reparse-точки),
+`server.properties`/EULA, резервная копия мира в ZIP, разбор консоли и TPS/MSPT,
+ограниченный буфер терминала, VarInt и Server List Ping, жизненный цикл
+серверов, facets серверного Modrinth и безопасные имена файлов.
 
 Для NEXUS Workspace автоматически проверяются: разбор каталога и манифеста,
 Bearer-токен и scope-ошибки, строгие пути и коллизии без учёта регистра,
@@ -380,8 +478,11 @@ SHA-256, пропуск необязательного файла при оши�
   скины Mojang и синхронизация аккаунта отсутствуют. Современные версии игры
   могут писать в лог ошибки `401` при фоновых запросах Mojang/Realms — это
   ожидаемо для offline-профиля и не мешает локальной игре.
-- Управление модами не входит в задачу: устанавливается только сам загрузчик
-  (Fabric/Forge/NeoForge/Quilt). Папка `game/mods` создаётся игрой и изолирована.
+- Каталог Modrinth ставит только проекты, опубликованные в Modrinth. Моды,
+  плагины и другие файлы вне каталога можно добавить вручную в `game/mods`,
+  `game/resourcepacks`, `game/shaderpacks` или соответствующую папку сервера.
+- Локальный сервер создаётся с `online-mode=true`; для подключения
+  оффлайн-профилем параметр нужно переключить вручную (см. «Локальные серверы»).
 - Forge 1.1–1.6.4 устанавливается из официальных архивов, но их FML при первом
   запуске сама скачивает `bcprov`, `scala-library` и `deobfuscation_data_<mc>.zip`
   с `files.minecraftforge.net`, который сегодня отдаёт ошибку вместо файлов.
@@ -390,7 +491,8 @@ SHA-256, пропуск необязательного файла при оши�
   существуют в Wayback Machine, но их автоматическая загрузка в лаунчер не
   встроена.
 - Лаунчер не обновляет сам себя.
-- При смене каталога инстансов существующие инстансы не переносятся автоматически.
+- При смене каталогов инстансов или серверов существующие данные не переносятся
+  автоматически.
 - Каждый инстанс хранит собственные ресурсы и библиотеки, поэтому занимает
   больше места, чем лаунчеры с общим asset-хранилищем.
 
@@ -402,21 +504,28 @@ SHA-256, пропуск необязательного файла при оши�
 - https://resources.download.minecraft.net/
 - https://meta.fabricmc.net/v2/versions/loader/{game-version}
 - https://meta.fabricmc.net/v2/versions/loader/{game-version}/{loader-version}/profile/json
+- https://meta.fabricmc.net/v2/versions/installer
+- https://meta.quiltmc.org/v3/versions/loader/{game-version}
 - https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml
 - https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
 - https://maven.minecraftforge.net/net/minecraftforge/forge/{version}/forge-{version}-installer.jar
 - https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml
 - https://maven.neoforged.net/releases/net/neoforged/forge/maven-metadata.xml
 - https://maven.neoforged.net/releases/net/neoforged/neoforge/{version}/neoforge-{version}-installer.jar
+- https://fill.papermc.io/v3/projects/paper/versions/{mc_version}/builds
+- https://api.purpurmc.org/v2/purpur/{mc_version}
+- https://api.adoptium.net/v3/assets/latest/{java_major}/hotspot (Windows x64, JRE, Eclipse Temurin)
 - https://api.modrinth.com/v2/search
 - https://api.modrinth.com/v2/project/{id}
 - https://api.modrinth.com/v2/project/{id}/version
 - https://api.modrinth.com/v2/version/{version_id}
 - https://api.modrinth.com/v2/tag/{category,loader,game_version,project_type,side_type,license}
 - https://cdn.modrinth.com/ (только прямые URL, возвращённые API)
+- NEXUS Workspace Launcher API (`/api/v1/launcher/*` на настроенном сервере)
 
 Сторонние зеркала игровых файлов не используются. Minecraft является торговой
-маркой Mojang Studios; проект не связан с Mojang, Microsoft, Forge или NeoForged.
+маркой Mojang Studios; проект не связан с Mojang, Microsoft, Forge, NeoForged,
+PaperMC, PurpurMC, QuiltMC, FabricMC, Modrinth или Adoptium.
 
 ## Лицензия
 
